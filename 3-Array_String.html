@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java Lecture 3: Array &amp; String Visualizer (503005 - TDTU)</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES (IDE Dark Mode + Light Mode)
+       ========================================================================== */
+    :root {
+      --bg-app: #0b1120;
+      --bg-sidebar: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #26354d;
+      --bg-elevated: #0f172a;
+      --bg-code: #070b14;
+      --border: #334155;
+      --border-light: rgba(148, 163, 184, 0.15);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --yellow: #eab308;
+      --yellow-soft: rgba(234, 179, 8, 0.14);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-elevated: #f8fafc;
+      --bg-code: #0f172a;
+      --border: #cbd5e1;
+      --border-light: rgba(15, 23, 42, 0.08);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.12);
+    }
+
+    /* ==========================================================================
+       BASE & LAYOUT
+       ========================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 275px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 40;
+      padding: 20px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-light);
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+      font-family: var(--font-mono);
+    }
+    .brand-text h1 { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .brand-text span { font-size: 12px; color: var(--text-secondary); }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 11px;
+      width: 100%; padding: 12px 14px;
+      border: 1px solid transparent; border-radius: var(--radius-md);
+      background: transparent; color: var(--text-secondary);
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      text-align: left; transition: all 0.18s ease;
+    }
+    .nav-btn:hover { background: var(--bg-card); color: var(--text-primary); }
+    .nav-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .nav-badge {
+      margin-left: auto; font-size: 11px; padding: 2px 7px;
+      border-radius: 999px; background: var(--bg-card);
+      color: var(--text-secondary); font-weight: 700;
+    }
+    .nav-btn.active .nav-badge { background: var(--cyan); color: #0b1120; }
+
+    .sidebar-footer {
+      padding-top: 16px; border-top: 1px solid var(--border-light);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .progress-mini {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 12px;
+    }
+    .progress-mini-header {
+      display: flex; justify-content: space-between;
+      font-size: 12px; font-weight: 600; margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+    .progress-bar-track {
+      height: 7px; background: var(--bg-app);
+      border-radius: 999px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      border-radius: 999px; transition: width 0.35s ease; width: 0%;
+    }
+    .theme-toggle-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 12px; border-radius: var(--radius-md);
+      border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text-primary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .theme-toggle-btn:hover { border-color: var(--cyan); }
+
+    /* Mobile Header & Bottom Nav */
+    .mobile-header {
+      display: none; position: fixed; top: 0; left: 0; right: 0;
+      height: 58px; background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border); padding: 0 14px;
+      align-items: center; justify-content: space-between; z-index: 50;
+    }
+    .mobile-bottom-nav {
+      display: none; position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--bg-sidebar); border-top: 1px solid var(--border);
+      z-index: 50; padding: 6px 4px; justify-content: space-around;
+    }
+    .mobile-nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: transparent; border: none; color: var(--text-secondary);
+      font-size: 11px; font-weight: 600; padding: 6px 6px;
+      border-radius: 10px; cursor: pointer; flex: 1;
+    }
+    .mobile-nav-btn.active { color: var(--cyan); background: var(--cyan-soft); }
+
+    /* Main Content */
+    .main-content {
+      flex: 1; margin-left: 275px;
+      padding: 28px 32px 54px;
+      max-width: 1220px; width: 100%;
+    }
+    .module-section { display: none; animation: fadeIn 0.25s ease; }
+    .module-section.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header { margin-bottom: 22px; }
+    .page-header h2 { font-size: 25px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    .page-header p { color: var(--text-secondary); font-size: 14.5px; }
+
+    /* ==========================================================================
+       COMMON COMPONENTS
+       ========================================================================== */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow);
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 9px 15px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-primary); font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .btn-primary { background: var(--cyan); border-color: var(--cyan); color: #0b1120; }
+    .btn-primary:hover { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
+    .btn-orange { background: var(--accent-soft); border-color: rgba(249,115,22,0.45); color: var(--accent); }
+    .btn-purple { background: var(--purple-soft); border-color: rgba(168,85,247,0.45); color: var(--purple); }
+    .btn-green { background: var(--green-soft); border-color: rgba(34,197,94,0.45); color: var(--green); }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+
+    .tag {
+      display: inline-flex; align-items: center; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .tag-orange { background: var(--accent-soft); color: var(--accent); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .tag-purple { background: var(--purple-soft); color: var(--purple); }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+    .tag-red { background: var(--red-soft); color: var(--red); }
+
+    code, pre { font-family: var(--font-mono); }
+    .inline-code {
+      background: rgba(56, 189, 248, 0.12); color: var(--cyan);
+      padding: 2px 6px; border-radius: 5px; font-size: 0.9em;
+    }
+    [data-theme="light"] .inline-code { background: rgba(14, 116, 144, 0.1); color: #0369a1; }
+    .code-block {
+      background: var(--bg-code); color: #e2e8f0;
+      padding: 14px 16px; border-radius: var(--radius-md);
+      border: 1px solid #1e293b; overflow-x: auto;
+      font-size: 13px; line-height: 1.55; white-space: pre;
+    }
+    .input-box {
+      padding: 9px 13px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-primary); font-family: var(--font-mono); font-size: 13.5px;
+      outline: none;
+    }
+    .input-box:focus { border-color: var(--cyan); }
+
+    /* ==========================================================================
+       MODULE 1: ROADMAP
+       ========================================================================== */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+    .roadmap-grid { display: flex; flex-direction: column; gap: 12px; }
+    .topic-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-md); overflow: hidden; transition: border-color 0.2s;
+    }
+    .topic-card.completed { border-color: rgba(34, 197, 94, 0.5); }
+    .topic-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 15px 18px; cursor: pointer; gap: 12px;
+    }
+    .topic-header:hover { background: var(--bg-card-hover); }
+    .topic-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .topic-num {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--cyan-soft); color: var(--cyan);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .topic-card.completed .topic-num { background: var(--green-soft); color: var(--green); }
+    .topic-title { font-weight: 700; font-size: 15px; }
+    .topic-sub { font-size: 12.5px; color: var(--text-secondary); }
+    .topic-body {
+      display: none; padding: 0 18px 18px;
+      border-top: 1px solid var(--border-light);
+    }
+    .topic-card.open .topic-body { display: block; }
+    .topic-body ul { padding-left: 20px; margin: 12px 0; color: var(--text-secondary); font-size: 14px; }
+    .topic-body li { margin-bottom: 6px; }
+    .topic-body strong { color: var(--text-primary); }
+
+    /* ==========================================================================
+       MODULE 2: INTERACTIVE LABS
+       ========================================================================== */
+    .lab-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .lab-tab-btn {
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-card);
+      color: var(--text-secondary); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .lab-tab-btn:hover { color: var(--text-primary); border-color: var(--cyan); }
+    .lab-tab-btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+    .lab-panel { display: none; }
+    .lab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+    /* Array Cells */
+    .mem-diagram {
+      display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+      padding: 16px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      margin-bottom: 16px;
+    }
+    .stack-box {
+      padding: 12px 16px; border-radius: var(--radius-md);
+      border: 2px solid var(--purple); background: var(--purple-soft);
+      font-family: var(--font-mono); text-align: center; min-width: 140px;
+    }
+    .heap-array { display: flex; flex-wrap: wrap; gap: 8px; }
+    .arr-cell {
+      width: 66px; padding: 8px 4px; border-radius: var(--radius-sm);
+      border: 2px solid var(--border); background: var(--bg-card);
+      text-align: center; font-family: var(--font-mono);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .arr-cell:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .arr-cell.active { border-color: var(--accent); background: var(--accent-soft); transform: scale(1.05); }
+    .arr-cell.done { border-color: var(--green); background: var(--green-soft); }
+    .arr-idx { font-size: 11px; color: var(--text-muted); }
+    .arr-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+    /* JVM 3-Column String Pool Diagram */
+    .jvm-col {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px; min-height: 210px;
+    }
+    .jvm-col-title {
+      font-size: 12.5px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .jvm-node {
+      padding: 9px 12px; border-radius: 8px; margin-bottom: 8px;
+      font-family: var(--font-mono); font-size: 12.5px;
+      border: 1.5px solid var(--border); background: var(--bg-card);
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px;
+    }
+    .jvm-node.pool { border-color: var(--green); background: var(--green-soft); }
+    .jvm-node.heap { border-color: var(--accent); background: var(--accent-soft); }
+    .jvm-node.orphan { border-style: dashed; border-color: var(--red); opacity: 0.7; }
+
+    /* Index Ruler */
+    .ruler-wrap {
+      display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0;
+      padding: 12px; background: var(--bg-elevated);
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+    }
+    .char-box {
+      min-width: 34px; padding: 6px 4px; text-align: center;
+      border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-card); font-family: var(--font-mono);
+      transition: all 0.15s;
+    }
+    .char-box.hl {
+      border-color: var(--accent); background: var(--accent-soft);
+      color: var(--accent); font-weight: 800; transform: translateY(-2px);
+    }
+    .char-box .c-idx { font-size: 10px; color: var(--text-muted); }
+    .char-box .c-ch { font-size: 14px; font-weight: 700; }
+
+    /* ==========================================================================
+       MODULE 3: 3D FLASHCARDS
+       ========================================================================== */
+    .fc-controls {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; margin-bottom: 18px;
+    }
+    .fc-stage {
+      perspective: 1200px; max-width: 680px; margin: 0 auto 20px;
+      height: 310px; cursor: pointer;
+    }
+    .fc-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .fc-stage.flipped .fc-inner { transform: rotateY(180deg); }
+    .fc-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .fc-back {
+      transform: rotateY(180deg); border-color: var(--cyan);
+      background: linear-gradient(145deg, var(--bg-card), var(--bg-elevated));
+    }
+    .fc-question { font-size: 19px; font-weight: 700; text-align: center; margin: auto 0; line-height: 1.45; }
+    .fc-answer { font-size: 15.5px; text-align: center; margin: auto 0; line-height: 1.6; }
+    .fc-hint { font-size: 12px; color: var(--text-muted); text-align: center; }
+    .fc-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 680px; margin: 0 auto; }
+
+    /* ==========================================================================
+       MODULE 4: 25-QUESTION QUIZ
+       ========================================================================== */
+    .quiz-layout { display: grid; grid-template-columns: 1fr 270px; gap: 20px; align-items: start; }
+    .quiz-options { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+    .quiz-opt {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 13px 16px; border-radius: var(--radius-md);
+      border: 1.5px solid var(--border); background: var(--bg-elevated);
+      color: var(--text-primary); text-align: left; font-size: 14.5px;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .quiz-opt:hover:not(:disabled) { border-color: var(--cyan); background: var(--bg-card-hover); }
+    .quiz-opt.correct { border-color: var(--green); background: var(--green-soft); }
+    .quiz-opt.wrong { border-color: var(--red); background: var(--red-soft); }
+    .opt-letter {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12.5px; flex-shrink: 0;
+    }
+    .quiz-opt.correct .opt-letter { background: var(--green); color: #fff; border-color: var(--green); }
+    .quiz-opt.wrong .opt-letter { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .quiz-explain {
+      padding: 14px 16px; border-radius: var(--radius-md);
+      background: var(--cyan-soft); border-left: 4px solid var(--cyan);
+      font-size: 13.5px; margin-top: 12px; display: none;
+    }
+    .quiz-explain.show { display: block; }
+
+    .q-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
+    .q-dot {
+      height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-elevated); color: var(--text-secondary);
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .q-dot.current { border-color: var(--cyan); color: var(--cyan); box-shadow: 0 0 0 2px var(--cyan-soft); }
+    .q-dot.is-correct { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .q-dot.is-wrong { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+    /* ==========================================================================
+       MODULE 5: EXAM TRAPS & Q&A
+       ========================================================================== */
+    .trap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .trap-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent); border-radius: var(--radius-md); padding: 16px;
+    }
+    .trap-card h4 { font-size: 14.5px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+    .trap-card p { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 8px; }
+    .vs-mini { font-family: var(--font-mono); font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg-code); color: #e2e8f0; }
+
+    .qa-card {
+      background: var(--bg-card); border: 1px solid var(--purple);
+      border-radius: var(--radius-lg); padding: 18px; margin-bottom: 14px;
+    }
+    .qa-answer {
+      display: none; margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid var(--border-light); font-size: 14px; color: var(--text-secondary);
+    }
+    .qa-answer.show { display: block; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .mobile-header, .mobile-bottom-nav { display: flex; }
+      .main-content { margin-left: 0; padding: 74px 16px 86px; }
+      .two-col, .three-col, .quiz-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Header -->
+  <header class="mobile-header">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="brand-icon" style="width:32px; height:32px; font-size:13px;">[]</div>
+      <div>
+        <div style="font-weight:700; font-size:14px;">Lecture 3: Array &amp; String</div>
+        <div style="font-size:11px; color:var(--text-secondary);">503005 • TDTU Visualizer</div>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="mobileThemeBtn" onclick="toggleTheme()">☀️ Light</button>
+  </header>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">[]""</div>
+        <div class="brand-text">
+          <h1>Array &amp; String</h1>
+          <span>503005 • Lecture 3 (TDTU)</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+          <span>🗺️</span> Tổng quan &amp; Lộ trình
+          <span class="nav-badge" id="navOverviewBadge">0/8</span>
+        </button>
+        <button class="nav-btn" data-tab="labs" onclick="switchTab('labs')">
+          <span>🧪</span> Phòng Lab Trực Quan
+          <span class="nav-badge">6</span>
+        </button>
+        <button class="nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')">
+          <span>🗂️</span> Flashcards 3D
+          <span class="nav-badge" id="navFcBadge">0/22</span>
+        </button>
+        <button class="nav-btn" data-tab="quiz" onclick="switchTab('quiz')">
+          <span>📝</span> Trắc nghiệm 25 câu
+          <span class="nav-badge" id="navQuizBadge">0/25</span>
+        </button>
+        <button class="nav-btn" data-tab="traps" onclick="switchTab('traps')">
+          <span>⚠️</span> Bẫy đề thi &amp; Vấn đáp
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="progress-mini">
+          <div class="progress-mini-header">
+            <span>Tiến độ Bài 3</span>
+            <span id="sidebarProgressPct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="sidebarProgressFill"></div>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="desktopThemeBtn" onclick="toggleTheme()">
+          ☀️ Chuyển sang Light Mode
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ====================================================================
+           MODULE 1: ROADMAP
+           ==================================================================== -->
+      <section id="tab-overview" class="module-section active">
+        <div class="page-header">
+          <h2>🗺️ Tổng quan &amp; Lộ trình Bài giảng 3: Array &amp; String</h2>
+          <p>Học phần 503005 (TDTU) — Bấm vào từng thẻ để xem tóm tắt chuẩn học thuật và đánh dấu "Đã học" (tự động lưu trên máy).</p>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Mục lý thuyết đã học</div>
+            <div class="stat-value" style="color:var(--cyan)" id="statTopics">0 / 8</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Flashcards đã thuộc</div>
+            <div class="stat-value" style="color:var(--purple)" id="statFc">0 / 22</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Trắc nghiệm đúng</div>
+            <div class="stat-value" style="color:var(--green)" id="statQuiz">0 / 25</div>
+          </div>
+        </div>
+
+        <div class="roadmap-grid" id="roadmapContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 2: INTERACTIVE LABS (6 LABS)
+           ==================================================================== -->
+      <section id="tab-labs" class="module-section">
+        <div class="page-header">
+          <h2>🧪 Phòng Lab Trực Quan (6 Lab Tương Tác)</h2>
+          <p>Thực hành trực tiếp với bộ nhớ Stack/Heap, String Constant Pool, vòng lặp mảng, phương thức String và chuẩn hóa họ tên.</p>
+        </div>
+
+        <div class="lab-tabs">
+          <button class="lab-tab-btn active" onclick="switchLab(1)">Lab 1: Bộ nhớ Mảng &amp; Khởi tạo</button>
+          <button class="lab-tab-btn" onclick="switchLab(2)">Lab 2: for vs foreach &amp; reverse()</button>
+          <button class="lab-tab-btn" onclick="switchLab(3)">Lab 3: String Pool vs Heap</button>
+          <button class="lab-tab-btn" onclick="switchLab(4)">Lab 4: Immutability &amp; Builder</button>
+          <button class="lab-tab-btn" onclick="switchLab(5)">Lab 5: String Methods Playground</button>
+          <button class="lab-tab-btn" onclick="switchLab(6)">Lab 6: Chuẩn hóa Họ Tên (Slide 22)</button>
+        </div>
+
+        <!-- LAB 1: ARRAY MEMORY & SYNTAX CHECKER -->
+        <div id="lab-1" class="lab-panel active card">
+          <h3 style="font-size:18px; margin-bottom:6px;">1. Sơ đồ Bộ nhớ Mảng (Stack → Heap)</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+            Mảng là một đối tượng (Object) nằm trên Heap. Bấm vào từng ô phần tử bên dưới để tăng giá trị, hoặc thay đổi kích thước mảng.
+          </p>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+            <span style="font-size:13px; font-weight:600;">Kích thước mảng:</span>
+            <button class="btn btn-sm" onclick="resizeArrayDemo(4)">4 phần tử</button>
+            <button class="btn btn-sm" onclick="resizeArrayDemo(6)">6 phần tử</button>
+            <button class="btn btn-sm" onclick="resizeArrayDemo(8)">8 phần tử</button>
+            <span class="tag tag-cyan" id="arrLenBadge">myList.length = 4</span>
+          </div>
+
+          <div class="mem-diagram">
+            <div class="stack-box">
+              <div style="font-size:11px; color:var(--text-secondary);">STACK (Reference)</div>
+              <strong>double[] myList</strong>
+              <div style="font-size:12px; color:var(--purple); margin-top:4px;">addr: 0x7A2F</div>
+            </div>
+            <div style="font-size:24px; color:var(--cyan); font-weight:800;">──▶</div>
+            <div>
+              <div style="font-size:11px; color:var(--text-secondary); margin-bottom:6px; font-family:var(--font-mono);">HEAP OBJECT @ 0x7A2F (Bấm vào ô để +1.0)</div>
+              <div class="heap-array" id="heapArrayCells"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-light);">
+            <h4 style="margin-bottom:8px;">2. Trình kiểm tra cú pháp khởi tạo Mảng (Bấm preset để xem giải thích)</h4>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;" id="arrSyntaxPresets"></div>
+            <div class="code-block" id="arrSyntaxResult"></div>
+          </div>
+        </div>
+
+        <!-- LAB 2: FOR VS FOREACH & REVERSE -->
+        <div id="lab-2" class="lab-panel card">
+          <div class="two-col">
+            <!-- for vs foreach -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">1. So sánh <code class="inline-code">foreach</code> vs <code class="inline-code">for</code> truyền thống</h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+                Mảng ban đầu: <code class="inline-code">int[] nums = {1, 2, 3};</code> — Nhân đôi từng phần tử:
+              </p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <button class="btn btn-sm btn-purple" onclick="runForeachSim()">▶ Chạy foreach (x = x * 2)</button>
+                <button class="btn btn-sm btn-primary" onclick="runForSim()">▶ Chạy for (nums[i] *= 2)</button>
+                <button class="btn btn-sm" onclick="resetLoopLab()">↺ Reset</button>
+              </div>
+              <div style="display:flex; gap:8px; margin-bottom:10px;" id="loopArrView"></div>
+              <div class="code-block" id="loopTraceBox" style="font-size:12px;"></div>
+            </div>
+
+            <!-- reverse(int[] list) -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">2. Mô phỏng <code class="inline-code">public static int[] reverse(int[] list)</code></h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+                2 con trỏ: <code class="inline-code">i</code> chạy từ đầu (0 → n-1), <code class="inline-code">j</code> chạy từ cuối (n-1 → 0).
+              </p>
+              <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <button class="btn btn-sm btn-primary" onclick="stepReverse()">▶ Bước tiếp theo</button>
+                <button class="btn btn-sm" onclick="resetReverse()">↺ Reset</button>
+              </div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">Mảng gốc <code class="inline-code">list</code> (con trỏ i):</div>
+              <div style="display:flex; gap:6px; margin-bottom:10px;" id="revSrcView"></div>
+              <div style="font-size:12px; color:var(--text-secondary); margin-bottom:4px;">Mảng mới <code class="inline-code">result</code> (con trỏ j):</div>
+              <div style="display:flex; gap:6px; margin-bottom:10px;" id="revDstView"></div>
+              <div id="revStatus" style="font-size:12.5px; color:var(--cyan); font-weight:600;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 3: STRING POOL VS HEAP -->
+        <div id="lab-3" class="lab-panel card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h3 style="font-size:18px;">Mô phỏng JVM Memory: String Constant Pool vs Normal Heap</h3>
+              <p style="font-size:13px; color:var(--text-secondary);">Thêm biến bằng Literal hoặc từ khóa <code class="inline-code">new</code> để thấy sự khác biệt giữa <code class="inline-code">==</code> và <code class="inline-code">.equals()</code>.</p>
+            </div>
+            <button class="btn btn-sm" onclick="resetPoolLab()">↺ Kịch bản mặc định (TDTU)</button>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <input type="text" id="poolValInput" class="input-box" value="TDTU" placeholder="Nhập chuỗi..." style="width:150px;">
+            <button class="btn btn-sm btn-green" onclick="addPoolVar(false)">+ Tạo Literal (s = "...")</button>
+            <button class="btn btn-sm btn-orange" onclick="addPoolVar(true)">+ Tạo new String("...")</button>
+          </div>
+
+          <div class="three-col">
+            <div class="jvm-col">
+              <div class="jvm-col-title" style="color:var(--purple);"><span>1. STACK (Biến tham chiếu)</span></div>
+              <div id="jvmStackCol"></div>
+            </div>
+            <div class="jvm-col">
+              <div class="jvm-col-title" style="color:var(--green);"><span>2. String Constant Pool</span></div>
+              <div id="jvmPoolCol"></div>
+            </div>
+            <div class="jvm-col">
+              <div class="jvm-col-title" style="color:var(--accent);"><span>3. Normal Heap (non-pool)</span></div>
+              <div id="jvmHeapCol"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px; padding:14px; border-radius:var(--radius-md); background:var(--bg-elevated); border:1px solid var(--border);">
+            <strong style="font-size:13.5px;">Bảng so sánh tức thì (kịch bản <code class="inline-code">s1, s2, s3</code>):</strong>
+            <div id="poolCompareGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- LAB 4: IMMUTABILITY & STRINGBUILDER -->
+        <div id="lab-4" class="lab-panel card">
+          <div class="two-col">
+            <!-- Immutability -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">1. Tính bất biến (Immutability) của String</h4>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+                <button class="btn btn-sm btn-orange" onclick="runImmutDemo(false)">Chế độ 1: s.toUpperCase();</button>
+                <button class="btn btn-sm btn-green" onclick="runImmutDemo(true)">Chế độ 2: s = s.toUpperCase();</button>
+              </div>
+              <div id="immutVisual" style="margin-top:10px;"></div>
+            </div>
+
+            <!-- String vs StringBuilder -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">2. Vòng lặp nối chuỗi 5 lần: <code class="inline-code">String +=</code> vs <code class="inline-code">StringBuilder</code></h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">Bấm để xem số lượng đối tượng sinh ra trên Heap:</p>
+              <button class="btn btn-sm btn-primary" onclick="runBuilderSim()">▶ Chạy mô phỏng 5 vòng lặp</button>
+              <div id="builderVisual" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 5: STRING METHODS PLAYGROUND -->
+        <div id="lab-5" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">String Methods Playground &amp; Index Ruler</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0;">
+            <input type="text" id="pgStr" class="input-box" value="Programming" style="flex:1; min-width:200px;" oninput="updatePlayground()">
+            <button class="btn btn-sm" onclick="setPgPreset('Programming')">"Programming"</button>
+            <button class="btn btn-sm" onclick="setPgPreset('   Java   is    fun   ')">"   Java   is    fun   "</button>
+            <button class="btn btn-sm" onclick="setPgPreset('  ')">"  " (2 dấu cách)</button>
+          </div>
+
+          <div style="font-size:12.5px; color:var(--text-secondary);">Thước chỉ số (Index Ruler) — vùng cam là kết quả của <code class="inline-code">substring(begin, end)</code>:</div>
+          <div class="ruler-wrap" id="indexRuler"></div>
+
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+            <label style="font-size:13px;">begin: <input type="number" id="pgBegin" value="3" min="0" class="input-box" style="width:65px;" oninput="updatePlayground()"></label>
+            <label style="font-size:13px;">end: <input type="number" id="pgEnd" value="7" min="0" class="input-box" style="width:65px;" oninput="updatePlayground()"></label>
+            <label style="font-size:13px;">indexOf: <input type="text" id="pgFind" value="g" maxlength="3" class="input-box" style="width:60px;" oninput="updatePlayground()"></label>
+            <label style="font-size:13px;">replace: <input type="text" id="pgRepOld" value="m" maxlength="2" class="input-box" style="width:50px;" oninput="updatePlayground()"> → <input type="text" id="pgRepNew" value="M" maxlength="2" class="input-box" style="width:50px;" oninput="updatePlayground()"></label>
+          </div>
+
+          <div class="code-block" id="pgOutput"></div>
+        </div>
+
+        <!-- LAB 6: VIETNAMESE FULL NAME NORMALIZER (SLIDE 22) -->
+        <div id="lab-6" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Chuẩn hóa Họ Tên Tiếng Việt (Bài tập Slide 22)</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">Nhập họ tên có khoảng trắng lộn xộn hoặc viết hoa/thường sai để xem phân tích tự động:</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+            <input type="text" id="vnNameInput" class="input-box" value="  Nguyen   tran    Minh tuan   " style="flex:1; min-width:240px;" oninput="updateVnName()">
+            <button class="btn btn-sm" onclick="document.getElementById('vnNameInput').value='  Nguyen   Tran    Minh Tuan   '; updateVnName();">Mẫu Slide 22</button>
+          </div>
+
+          <div id="vnNameResults" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:16px;"></div>
+
+          <h4 style="font-size:14px; margin-bottom:8px;">Mã nguồn Java mẫu chuẩn hóa &amp; tách họ tên:</h4>
+          <div class="code-block" style="font-size:12.5px;">String clean = name.trim().replaceAll("\\s+", " ");
+String[] words = clean.split(" ");
+int wordCount = words.length;
+String lastName = words[0];
+String firstName = words[words.length - 1];
+// Capitalize từng từ bằng StringBuilder:
+StringBuilder sb = new StringBuilder();
+for (String w : words) {
+    sb.append(Character.toUpperCase(w.charAt(0)))
+      .append(w.substring(1).toLowerCase()).append(" ");
+}
+String formalized = sb.toString().trim();</div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 3: 3D FLASHCARDS (22 CARDS)
+           ==================================================================== -->
+      <section id="tab-flashcards" class="module-section">
+        <div class="page-header">
+          <h2>🗂️ Flashcards 3D Ôn Thi (22 Thẻ cốt lõi)</h2>
+          <p>Bấm vào thẻ hoặc nhấn <code class="inline-code">Space</code> để lật. Dùng <code class="inline-code">←</code> / <code class="inline-code">→</code> để chuyển thẻ.</p>
+        </div>
+
+        <div class="fc-controls">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="fcFilter" class="input-box" onchange="filterFlashcards()">
+              <option value="all">Tất cả chủ đề (22)</option>
+              <option value="Mảng (Array)">Mảng (Array)</option>
+              <option value="Vòng lặp &amp; Hàm">Vòng lặp &amp; Hàm</option>
+              <option value="String &amp; Pool">String &amp; Pool</option>
+              <option value="String Methods">String Methods</option>
+              <option value="review">Chỉ thẻ chưa thuộc</option>
+            </select>
+            <button class="btn btn-sm" onclick="shuffleFlashcards()">🔀 Xáo trộn</button>
+          </div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-secondary);" id="fcCounter">Thẻ 1 / 22</div>
+        </div>
+
+        <div class="fc-stage" id="fcStage" onclick="flipCard()">
+          <div class="fc-inner">
+            <div class="fc-face fc-front">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-cyan" id="fcCategory">Chủ đề</span>
+                <span class="tag" id="fcStatusTag">Chưa thuộc</span>
+              </div>
+              <div class="fc-question" id="fcQuestion"></div>
+              <div class="fc-hint">Bấm vào thẻ hoặc nhấn Space để xem đáp án</div>
+            </div>
+            <div class="fc-face fc-back">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-purple">Đáp án &amp; Bản chất</span>
+                <span style="font-size:12px; color:var(--text-muted);">503005 • Lec 3</span>
+              </div>
+              <div class="fc-answer" id="fcAnswer"></div>
+              <div class="fc-hint">Đánh dấu "Đã thuộc" hoặc "Ôn lại" bên dưới</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-actions">
+          <button class="btn" onclick="prevCard()">← Thẻ trước</button>
+          <button class="btn btn-green" onclick="markCard(true)">✓ Đã thuộc</button>
+          <button class="btn btn-purple" onclick="markCard(false)">↻ Ôn lại</button>
+          <button class="btn" onclick="nextCard()">Thẻ tiếp →</button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 4: 25-QUESTION QUIZ
+           ==================================================================== -->
+      <section id="tab-quiz" class="module-section">
+        <div class="page-header">
+          <h2>📝 Trắc nghiệm 25 câu chuẩn đề thi</h2>
+          <p>Phím tắt: <code class="inline-code">1</code> (A), <code class="inline-code">2</code> (B), <code class="inline-code">3</code> (C), <code class="inline-code">4</code> (D), <code class="inline-code">Enter</code> (Câu tiếp theo).</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+          <button class="btn btn-sm" onclick="shuffleQuizQuestions()">🔀 Đảo thứ tự câu hỏi</button>
+          <button class="btn btn-sm btn-purple" onclick="retryWrongQuestions()">🎯 Làm lại câu sai</button>
+          <button class="btn btn-sm" onclick="resetQuiz()">↺ Làm lại từ đầu</button>
+        </div>
+
+        <div class="quiz-layout">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="tag tag-cyan" id="quizNumBadge">Câu 1 / 25</span>
+              <span style="font-size:13px; font-weight:700; color:var(--green);" id="quizScoreLive">Đúng: 0 / 0</span>
+            </div>
+            <div style="font-size:15.5px; font-weight:700; line-height:1.55; white-space:pre-line;" id="quizQuestionText"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-explain" id="quizExplain"></div>
+            <div style="display:flex; justify-content:space-between; margin-top:16px;">
+              <button class="btn btn-sm" onclick="prevQuiz()">← Câu trước</button>
+              <button class="btn btn-primary btn-sm" onclick="nextQuiz()">Câu tiếp theo →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700; font-size:14px; margin-bottom:4px;">Bảng chọn nhanh (1–25)</div>
+            <div style="font-size:12px; color:var(--text-secondary);">Xanh: Đúng • Đỏ: Sai</div>
+            <div class="q-grid" id="quizGrid"></div>
+            <div id="quizSummaryBox" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border-light); font-size:13px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 5: EXAM TRAPS & VẤN ĐÁP NHANH
+           ==================================================================== -->
+      <section id="tab-traps" class="module-section">
+        <div class="page-header">
+          <h2>⚠️ 10 Bẫy đề thi kinh điển &amp; Vấn đáp nhanh</h2>
+          <p>Nắm chắc các bẫy về bộ nhớ Heap/Pool và cú pháp Array/String để đạt điểm tuyệt đối phần Bài 3.</p>
+        </div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🔥 10 Bẫy trắc nghiệm hay mất điểm nhất</h3>
+        <div class="trap-grid" id="trapsContainer"></div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🎤 Vấn đáp nhanh (Bấm để xem đáp án &amp; giải thích)</h3>
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 1: Kết quả của <code class="inline-code">s1 == s2</code>, <code class="inline-code">s1 == s3</code>, và <code class="inline-code">s1.equals(s3)</code> là gì?</strong>
+            <button class="btn btn-sm btn-purple" onclick="toggleQA('qa1')">Xem / Ẩn đáp án</button>
+          </div>
+          <pre class="code-block" style="margin-top:10px;">String s1 = "TDTU";
+String s2 = "TDTU";
+String s3 = new String("TDTU");</pre>
+          <div class="qa-answer" id="qa1">
+            <p><strong>• Kết quả:</strong> <code class="inline-code">true</code>, <code class="inline-code">false</code>, <code class="inline-code">true</code>.</p>
+            <p><strong>• Giải thích:</strong> <code class="inline-code">s1</code> và <code class="inline-code">s2</code> đều tạo bằng String Literal nên cùng trỏ về 1 đối tượng <code class="inline-code">"TDTU"</code> trong <strong>String Constant Pool</strong> (<code class="inline-code">s1 == s2</code> là <code class="inline-code">true</code>). Trong khi đó, <code class="inline-code">new String("TDTU")</code> ép JVM tạo đối tượng mới riêng biệt trên <strong>Normal Heap</strong>, nên địa chỉ khác nhau (<code class="inline-code">s1 == s3</code> là <code class="inline-code">false</code>). Còn <code class="inline-code">.equals()</code> so sánh nội dung ký tự nên trả về <code class="inline-code">true</code>.</p>
+          </div>
+        </div>
+
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 2: Đoạn code sau in ra <code class="inline-code">"JAVA"</code> hay <code class="inline-code">"java"</code>? Tại sao?</strong>
+            <button class="btn btn-sm btn-purple" onclick="toggleQA('qa2')">Xem / Ẩn đáp án</button>
+          </div>
+          <pre class="code-block" style="margin-top:10px;">String s = "java";
+s.toUpperCase();
+System.out.println(s);</pre>
+          <div class="qa-answer" id="qa2">
+            <p><strong>• Kết quả:</strong> In ra <code class="inline-code">"java"</code>.</p>
+            <p><strong>• Giải thích:</strong> Do tính <strong>bất biến (Immutability)</strong> của lớp <code class="inline-code">String</code>, lệnh <code class="inline-code">s.toUpperCase()</code> không sửa chuỗi gốc mà tạo ra một đối tượng String mới là <code class="inline-code">"JAVA"</code>. Vì ta không gán lại cho biến <code class="inline-code">s</code>, nên <code class="inline-code">s</code> vẫn trỏ về <code class="inline-code">"java"</code>. Muốn in <code class="inline-code">"JAVA"</code> phải viết: <code class="inline-code">s = s.toUpperCase();</code>.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-btn active" data-tab="overview" onclick="switchTab('overview')"><span>🗺️</span><span>Tổng quan</span></button>
+    <button class="mobile-nav-btn" data-tab="labs" onclick="switchTab('labs')"><span>🧪</span><span>Lab (6)</span></button>
+    <button class="mobile-nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')"><span>🗂️</span><span>Thẻ 3D</span></button>
+    <button class="mobile-nav-btn" data-tab="quiz" onclick="switchTab('quiz')"><span>📝</span><span>Quiz 25</span></button>
+    <button class="mobile-nav-btn" data-tab="traps" onclick="switchTab('traps')"><span>⚠️</span><span>Bẫy thi</span></button>
+  </nav>
+
+  <script>
+    /* ==========================================================================
+       1. DATA DEFINITIONS
+       ========================================================================== */
+    const OVERVIEW_TOPICS = [
+      {
+        id: 'r1', num: '1', title: 'Bản chất Mảng (Array Object & Reference Variable)',
+        sub: 'Stack Reference → Heap Object • Index 0..length-1',
+        points: [
+          'Khác với biến nguyên thủy lưu trực tiếp giá trị trên Stack, trong Java <strong>mảng là một đối tượng (object)</strong> nằm trên vùng nhớ Heap.',
+          'Biến mảng (VD: <code class="inline-code">double[] myList</code>) thực chất là <strong>biến tham chiếu</strong> lưu địa chỉ trỏ đến vùng nhớ chứa các phần tử cùng kiểu.',
+          'Chỉ số (index) luôn bắt đầu từ <code class="inline-code">0</code> và kết thúc tại <code class="inline-code">myList.length - 1</code>.'
+        ]
+      },
+      {
+        id: 'r2', num: '2', title: '3 Cách khởi tạo mảng & Bẫy kích thước',
+        sub: 'new dataType[size] • Array Literal • Anonymous Array',
+        points: [
+          '<strong>Cấp phát kích thước:</strong> <code class="inline-code">double[] myList = new double[10];</code>',
+          '<strong>Khởi tạo trực tiếp (Literal):</strong> <code class="inline-code">double[] myList = {1.9, 2.9, 3.4, 3.5};</code>',
+          '<strong>Mảng ẩn danh (Anonymous Array):</strong> <code class="inline-code">printArray(new int[]{3, 1, 2, 6});</code> (không ghi kích thước trong ngoặc vuông).',
+          '<strong>Bẫy kích thước:</strong> Bắt buộc là kiểu số nguyên (<code class="inline-code">int</code> hoặc tự nâng lên <code class="inline-code">int</code> như <code class="inline-code">new int[\'a\']</code> = 97 phần tử). Viết <code class="inline-code">new int[4.5]</code> gây Compilation Error.'
+        ]
+      },
+      {
+        id: 'r3', num: '3', title: 'Duyệt mảng: for truyền thống vs foreach (JDK 1.5)',
+        sub: 'arr.length (thuộc tính) vs foreach chỉ đọc',
+        points: [
+          '<strong>Vòng lặp for:</strong> Dùng thuộc tính <code class="inline-code">arr.length</code> (KHÔNG có dấu ngoặc tròn <code class="inline-code">()</code>).',
+          '<strong>Vòng lặp foreach:</strong> <code class="inline-code">for (double e : myList)</code> duyệt tuần tự không cần biến chỉ số <code class="inline-code">i</code>.',
+          '<strong>Giới hạn của foreach:</strong> Chỉ sao chép giá trị phần tử ra biến tạm, <strong>không dùng để sửa trực tiếp</strong> phần tử mảng nguyên thủy hoặc khi cần biết vị trí index.'
+        ]
+      },
+      {
+        id: 'r4', num: '4', title: 'Truyền mảng vào hàm & Trả về mảng từ hàm',
+        sub: 'printArray(int[] array) • public static int[] reverse(int[] list)',
+        points: [
+          '<strong>Truyền mảng:</strong> <code class="inline-code">public static void printArray(int[] array)</code> — truyền tham chiếu tới mảng trên Heap.',
+          '<strong>Trả về mảng:</strong> Khai báo kiểu trả về có cặp ngoặc vuông <code class="inline-code">[]</code>, ví dụ <code class="inline-code">public static int[] reverse(int[] list)</code>.'
+        ]
+      },
+      {
+        id: 'r5', num: '5', title: 'Java String, CharSequence & Tính bất biến (Immutability)',
+        sub: 'String • StringBuffer • StringBuilder',
+        points: [
+          '<strong>String</strong> là đối tượng đại diện cho chuỗi ký tự (tương tự <code class="inline-code">char[]</code>).',
+          'Ba lớp <code class="inline-code">String</code>, <code class="inline-code">StringBuffer</code>, và <code class="inline-code">StringBuilder</code> đều thực thi (<code class="inline-code">implements</code>) giao diện <strong>CharSequence</strong>.',
+          '<strong>Tính bất biến (Immutable):</strong> Nội dung đối tượng String không thể sửa sau khi tạo; mọi thao tác biến đổi đều tạo đối tượng String mới. Cần nối/sửa liên tục trong vòng lặp → dùng <strong>StringBuilder / StringBuffer</strong>.'
+        ]
+      },
+      {
+        id: 'r6', num: '6', title: 'Cơ chế bộ nhớ String: String Constant Pool vs Heap',
+        sub: 'String Literal vs new String() • == vs .equals()',
+        points: [
+          '<strong>String Literal</strong> (<code class="inline-code">String s1 = "TDTU"; String s2 = "TDTU";</code>): JVM tìm trong <strong>String Constant Pool</strong>, nếu có sẵn sẽ trả về cùng tham chiếu (<code class="inline-code">s1 == s2</code> là <code class="inline-code">true</code>).',
+          '<strong>Từ khóa new</strong> (<code class="inline-code">String s3 = new String("TDTU");</code>): Luôn tạo đối tượng mới ở <strong>Heap thông thường (non-pool)</strong> và đặt literal vào Pool nếu chưa có (<code class="inline-code">s1 == s3</code> là <code class="inline-code">false</code>).',
+          '<strong>So sánh nội dung:</strong> Luôn dùng <code class="inline-code">.equals()</code> hoặc <code class="inline-code">.equalsIgnoreCase()</code>, KHÔNG dùng <code class="inline-code">==</code>.'
+        ]
+      },
+      {
+        id: 'r7', num: '7', title: 'Bảng tra cứu nhanh các phương thức String trọng tâm',
+        sub: 'length(), charAt(), substring(), split("\\s+"), valueOf()...',
+        points: [
+          '<strong>Thông tin &amp; Cắt:</strong> <code class="inline-code">length()</code> (có ngoặc tròn), <code class="inline-code">charAt(i)</code>, <code class="inline-code">substring(begin, end)</code> (lấy đến <code class="inline-code">end - 1</code>), <code class="inline-code">indexOf(...)</code> (trả về <code class="inline-code">-1</code> nếu không thấy).',
+          '<strong>So sánh &amp; Kiểm tra:</strong> <code class="inline-code">equals()</code>, <code class="inline-code">equalsIgnoreCase()</code> <em>(Lưu ý đính chính Slide 18: ghi nhầm static String, thực tế là instance method trả về boolean)</em>, <code class="inline-code">contains()</code>, <code class="inline-code">isEmpty()</code>.',
+          '<strong>Biến đổi (trả về chuỗi mới):</strong> <code class="inline-code">trim()</code>, <code class="inline-code">split("\\s+")</code>, <code class="inline-code">toUpperCase()</code>, <code class="inline-code">toLowerCase()</code>, <code class="inline-code">replace()</code>, <code class="inline-code">concat()</code>, <code class="inline-code">static String.valueOf(...)</code>.'
+        ]
+      },
+      {
+        id: 'r8', num: '8', title: 'Bài tập thực hành chuẩn Slide 21–22',
+        sub: 'Mảng 1 chiều & Chuẩn hóa họ tên tiếng Việt',
+        points: [
+          '<strong>Slide 21 (Arrays):</strong> Nhập/xuất mảng, liệt kê số âm, tìm max, tìm vị trí số âm đầu tiên, tính tổng, sắp xếp tăng dần, thêm phần tử đầu mảng, xóa phần tử &gt; 0 đầu tiên.',
+          '<strong>Slide 22 (String):</strong> Cho họ tên (VD: <code class="inline-code">"  Nguyen   Tran    Minh Tuan   "</code>) → đếm số từ, tách Họ / Tên đệm / Tên, viết hoa chữ cái đầu mỗi từ, chuẩn hóa khoảng trắng.'
+        ]
+      }
+    ];
+
+    const FLASHCARDS = [
+      { id: 1, cat: 'Mảng (Array)', q: 'Bản chất của Mảng (Array) và biến mảng trong Java là gì?', a: 'Mảng là một đối tượng (Object) nằm trên Heap. Biến mảng là biến tham chiếu trên Stack trỏ tới vùng nhớ chứa các phần tử (index từ 0 đến length - 1).' },
+      { id: 2, cat: 'Mảng (Array)', q: 'Kể tên 3 cách khởi tạo mảng hợp lệ trong Java?', a: '1. Cấp phát kích thước: double[] a = new double[10];\n2. Array Literal: double[] a = {1.9, 2.9};\n3. Mảng ẩn danh: printArray(new int[]{3, 1, 2});' },
+      { id: 3, cat: 'Mảng (Array)', q: 'Tại sao int[] arr = new int[\'a\']; hợp lệ còn new int[4.5] lại lỗi?', a: 'Kích thước mảng phải là số nguyên int. Kiểu char (\'a\' = 97) tự động mở rộng (promote) lên int nên hợp lệ (tạo mảng 97 phần tử). Số thực 4.5 gây Compilation Error.' },
+      { id: 4, cat: 'Mảng (Array)', q: 'Cú pháp truyền Mảng ẩn danh (Anonymous Array) vào hàm printArray()?', a: 'printArray(new int[]{3, 1, 2, 6});\n(Lưu ý: PHẢI có new int[] và KHÔNG được ghi kích thước trong ngoặc vuông!).' },
+      { id: 5, cat: 'Mảng (Array)', q: 'Phân biệt cách lấy độ dài của Mảng và độ dài của Chuỗi (String)?', a: '• Mảng dùng thuộc tính: arr.length (KHÔNG có dấu ngoặc tròn).\n• Chuỗi dùng phương thức: str.length() (CÓ dấu ngoặc tròn).' },
+      { id: 6, cat: 'Vòng lặp & Hàm', q: 'Vòng lặp foreach (Enhanced for loop) ra đời từ JDK nào và có ưu điểm gì?', a: 'Ra đời từ JDK 1.5, giúp duyệt tuần tự toàn bộ mảng gọn gàng mà không cần biến chỉ số index i.' },
+      { id: 7, cat: 'Vòng lặp & Hàm', q: 'Chạy for (int x : nums) { x = x * 2; } với nums = {1, 2, 3}. Mảng nums có đổi không?', a: 'KHÔNG đổi (vẫn là {1, 2, 3}). Vì foreach chỉ sao chép giá trị phần tử ra biến tạm x, không thể sửa trực tiếp phần tử mảng.' },
+      { id: 8, cat: 'Vòng lặp & Hàm', q: 'Khi nào KHÔNG NÊN dùng foreach mà phải dùng for truyền thống?', a: 'Khi cần biết vị trí chỉ số (index) của phần tử hoặc khi cần thay đổi trực tiếp giá trị các phần tử trong mảng.' },
+      { id: 9, cat: 'Vòng lặp & Hàm', q: 'Cú pháp khai báo phương thức nhận mảng int và trả về mảng int mới?', a: 'public static int[] reverse(int[] list)\n(Kiểu trả về phải có dấu [] sau tên kiểu dữ liệu).' },
+      { id: 10, cat: 'String & Pool', q: 'Ba lớp nào trong Java thực thi (implements) giao diện CharSequence?', a: 'String (bất biến), StringBuffer (có thể sửa, thread-safe), và StringBuilder (có thể sửa, nhanh hơn).' },
+      { id: 11, cat: 'String & Pool', q: 'Tính bất biến (Immutability) của String có nghĩa là gì?', a: 'Nội dung của một đối tượng String sau khi tạo ra KHÔNG thể thay đổi. Mọi thao tác biến đổi (nối, đổi hoa/thường...) đều tạo ra một đối tượng String mới.' },
+      { id: 12, cat: 'String & Pool', q: 'Nên dùng lớp nào khi cần nối chuỗi liên tục trong vòng lặp lớn?', a: 'Dùng StringBuilder hoặc StringBuffer (mutable strings) để chỉnh sửa trên 1 vùng đệm duy nhất, tránh tạo hàng loạt đối tượng rác trên Heap.' },
+      { id: 13, cat: 'String & Pool', q: 'Cơ chế bộ nhớ khi tạo String bằng Literal (s1 = "TDTU"; s2 = "TDTU")?', a: 'JVM kiểm tra String Constant Pool trước. Vì "TDTU" đã tồn tại, s2 nhận cùng tham chiếu với s1 (chỉ có 1 đối tượng trong Pool, s1 == s2 là true).' },
+      { id: 14, cat: 'String & Pool', q: 'Cơ chế bộ nhớ khi chạy String s = new String("Welcome"); (lần đầu)?', a: 'Tạo 1 đối tượng mới trên Heap thông thường (biến s trỏ vào đây), đồng thời đặt literal "Welcome" vào String Constant Pool.' },
+      { id: 15, cat: 'String & Pool', q: 'Tại sao KHÔNG NÊN dùng == để so sánh nội dung 2 chuỗi String?', a: 'Vì toán tử == so sánh địa chỉ tham chiếu (xem 2 biến có trỏ cùng 1 đối tượng không). Muốn so sánh nội dung ký tự phải dùng .equals().' },
+      { id: 16, cat: 'String Methods', q: 'String s = "java"; s.toUpperCase(); System.out.println(s); in ra gì?', a: 'In ra "java". Vì String bất biến, toUpperCase() trả về chuỗi mới nhưng không được gán lại cho s. Phải viết: s = s.toUpperCase();.' },
+      { id: 17, cat: 'String Methods', q: 'Kết quả của "Programming".substring(3, 7) là gì?', a: '"gram". Vì substring(begin, end) cắt từ vị trí begin (3) đến end - 1 (6).' },
+      { id: 18, cat: 'String Methods', q: 'Kết quả của "Hello Java".indexOf(\'z\') và "Hello Java".charAt(1)?', a: 'indexOf(\'z\') trả về -1 (không tìm thấy). charAt(1) trả về \'e\' (index bắt đầu từ 0).' },
+      { id: 19, cat: 'String Methods', q: 'Đính chính lỗi Slide 18 về phương thức equalsIgnoreCase()?', a: 'Slide 18 ghi nhầm là static String. Thực tế equalsIgnoreCase(String another) là phương thức thực thể (instance method) và trả về kiểu boolean.' },
+      { id: 20, cat: 'String Methods', q: 'Hàm trim() làm gì với chuỗi "   Nguyen   Van   A   "?', a: 'Chỉ xóa khoảng trắng thừa ở ĐẦU và CUỐI chuỗi → "Nguyen   Van   A" (giữ nguyên các khoảng trắng ở giữa).' },
+      { id: 21, cat: 'String Methods', q: 'Tách "Java   is    fun" bằng split(" ") vs split("\\\\s+") khác nhau thế nào?', a: 'split(" ") sẽ sinh ra các phần tử chuỗi rỗng "" do có nhiều dấu cách liên tiếp. split("\\\\s+") gom mọi khoảng trắng liên tiếp thành 1 dấu phân tách sạch sẽ.' },
+      { id: 22, cat: 'String Methods', q: 'Phương thức static nào của String dùng chuyển int/double sang String?', a: 'String.valueOf(...) (VD: String.valueOf(123) → "123").' }
+    ];
+
+    const QUIZ_DATA = [
+      { id: 1, q: 'Trong Java, bản chất của mảng (Array) và biến mảng (ví dụ: double[] myList) là gì?', opts: ['Mảng là một kiểu dữ liệu nguyên thủy lưu trực tiếp toàn bộ giá trị phần tử trên vùng nhớ Stack.', 'Mảng là một đối tượng (object), và biến mảng thực chất là biến tham chiếu trỏ đến vùng nhớ chứa các phần tử.', 'Mảng là một lớp con của String dùng để lưu các phần tử khác kiểu dữ liệu nhau.', 'Biến mảng luôn có chỉ số (index) bắt đầu từ 1 và kết thúc ở myList.length.'], ans: 1, exp: 'Mảng trong Java là một Object trên Heap, biến mảng lưu địa chỉ tham chiếu trỏ đến vùng nhớ đó (index 0..length-1).' },
+      { id: 2, q: 'Trong các cách khởi tạo mảng sau đây, cách nào KHÔNG HỢP LỆ và sẽ gây ra lỗi biên dịch (Compilation Error)?', opts: ['double[] myList = new double[10];', 'double[] myList = {1.9, 2.9, 3.4, 3.5};', "int[] arr = new int['a'];", 'int[] arr = new int[4.5];'], ans: 3, exp: 'Kích thước mảng bắt buộc phải là số nguyên (int). Số thực 4.5 gây lỗi biên dịch ngay lập tức.' },
+      { id: 3, q: "Tại sao câu lệnh int[] arr = new int['a']; lại hoàn toàn hợp lệ trong Java?", opts: ["Vì kiểu char có thể tự động mở rộng (promote) lên kiểu int, nên kích thước mảng được cấp phát là 97 phần tử.", "Vì Java cho phép dùng bất kỳ ký tự nào làm kích thước mảng và tự động tạo mảng có 1 phần tử.", "Vì 'a' được xem là hằng số mặc định bằng 10 trong mảng.", "Vì mảng trong Java tự động chuyển đổi thành mảng ký tự char[] khi gặp dấu nháy đơn."], ans: 0, exp: "Ký tự 'a' có mã ASCII/Unicode là 97 và kiểu char tự động nâng lên int nên hợp lệ." },
+      { id: 4, q: 'Khi muốn truyền nhanh một mảng vào phương thức printArray(int[] array) mà không cần khai báo biến mảng trước đó, cú pháp Mảng ẩn danh (Anonymous Array) nào sau đây là ĐÚNG?', opts: ['printArray({3, 1, 2, 6});', 'printArray(int[]{3, 1, 2, 6});', 'printArray(new int[]{3, 1, 2, 6});', 'printArray(new int[4]{3, 1, 2, 6});'], ans: 2, exp: 'Mảng ẩn danh bắt buộc có từ khóa new, kiểu dữ liệu, cặp [] rỗng và danh sách phần tử: new int[]{...}.' },
+      { id: 5, q: 'Sự khác biệt về cú pháp khi lấy độ dài của một mảng arr và độ dài của một chuỗi str trong Java là gì?', opts: ['Cả hai đều dùng thuộc tính .length không có dấu ngoặc tròn.', 'Cả hai đều dùng phương thức .length() có dấu ngoặc tròn.', 'Mảng dùng thuộc tính arr.length (không có ngoặc tròn), còn chuỗi dùng phương thức str.length() (có ngoặc tròn).', 'Mảng dùng phương thức arr.length(), còn chuỗi dùng thuộc tính str.length.'], ans: 2, exp: 'Mảng dùng thuộc tính .length, còn lớp String dùng phương thức .length().' },
+      { id: 6, q: 'Xét đoạn mã sử dụng vòng lặp foreach (Enhanced for loop):\nint[] nums = {1, 2, 3};\nfor (int x : nums) { x = x * 2; }\nSau khi vòng lặp kết thúc, giá trị các phần tử trong mảng nums là bao nhiêu?', opts: ['{1, 2, 3} vì foreach chỉ sao chép giá trị phần tử ra biến x, không thể dùng để sửa trực tiếp giá trị phần tử trong mảng.', '{2, 4, 6} vì biến x tham chiếu trực tiếp đến từng phần tử của mảng nums.', '{0, 0, 0} vì biến x bị hủy sau mỗi vòng lặp.', 'Gây Compilation Error vì không được phép gán lại giá trị cho biến x trong foreach.'], ans: 0, exp: 'Trong foreach, x chỉ là biến bản sao nhận giá trị từng phần tử, nên sửa x không làm thay đổi mảng gốc nums.' },
+      { id: 7, q: 'Trường hợp nào sau đây KHÔNG NÊN dùng vòng lặp foreach (Enhanced for loop) mà phải dùng vòng lặp for truyền thống?', opts: ['Khi chỉ cần in lần lượt toàn bộ các phần tử từ đầu đến cuối mảng.', 'Khi cần tính tổng tất cả các phần tử có trong mảng.', 'Khi cần biết vị trí chỉ số (index) của phần tử hoặc cần thay đổi trực tiếp giá trị phần tử trong mảng.', 'Khi mảng có kiểu dữ liệu là double hoặc String.'], ans: 2, exp: 'foreach không cung cấp biến chỉ số index và không dùng để gán/sửa trực tiếp phần tử mảng.' },
+      { id: 8, q: 'Khai báo phương thức nào sau đây đúng cú pháp để nhận vào một mảng số nguyên và trả về một mảng số nguyên mới (ví dụ: đảo ngược mảng)?', opts: ['public static int reverse(int[] list)', 'public static int[] reverse(int[] list)', 'public static void reverse(int[] list)', 'public static int[] reverse(int list)'], ans: 1, exp: 'Cả kiểu trả về và kiểu tham số đều phải khai báo là mảng số nguyên int[].' },
+      { id: 9, q: 'Ba lớp nào sau đây trong Java đều thực thi (implements) giao diện CharSequence?', opts: ['String, Character, Array', 'String, Scanner, Math', 'String, StringBuffer, StringBuilder', 'String, StringTokenizer, StringBuilder'], ans: 2, exp: 'CharSequence là giao diện chung được thực thi bởi String, StringBuffer và StringBuilder.' },
+      { id: 10, q: 'Tính bất biến (Immutability) của lớp String trong Java có ý nghĩa gì?', opts: ['Biến kiểu String không thể gán lại để trỏ sang một chuỗi khác.', 'Nội dung của một đối tượng String sau khi tạo ra không thể bị thay đổi; mọi thao tác biến đổi đều tạo ra đối tượng String mới.', 'Chuỗi String chỉ có thể chứa các ký tự chữ cái, không thể chứa số hay ký tự đặc biệt.', 'Không thể so sánh hai đối tượng String với nhau.'], ans: 1, exp: 'Đối tượng String không thể bị thay đổi nội dung sau khi khởi tạo; mọi phép biến đổi đều sinh đối tượng mới.' },
+      { id: 11, q: 'Nếu chương trình cần thực hiện nối và chỉnh sửa nội dung chuỗi liên tục trong một vòng lặp lớn, giải pháp nào tối ưu bộ nhớ nhất?', opts: ['Dùng toán tử + với lớp String để Java tự tối ưu trong String Constant Pool.', 'Dùng phương thức concat() của lớp String thay cho toán tử +.', 'Sử dụng lớp StringBuilder hoặc StringBuffer vì chúng hỗ trợ chuỗi có thể thay đổi (mutable strings).', 'Chuyển chuỗi sang kiểu nguyên thủy để tiết kiệm bộ nhớ Heap.'], ans: 2, exp: 'StringBuilder và StringBuffer cho phép chỉnh sửa trực tiếp trên cùng vùng nhớ đệm, không sinh đối tượng rác.' },
+      { id: 12, q: 'Xét 3 dòng code sau:\nString s1 = "TDTU";\nString s2 = "TDTU";\nString s3 = new String("TDTU");\nKết quả của 3 biểu thức s1 == s2, s1 == s3, và s1.equals(s3) lần lượt là gì?', opts: ['true, true, true', 'true, false, true', 'false, false, true', 'true, false, false'], ans: 1, exp: 's1 và s2 trỏ chung Pool (true); s3 nằm ở Normal Heap nên khác địa chỉ (false); nội dung giống nhau nên equals() là true.' },
+      { id: 13, q: 'Khi thực thi câu lệnh String s = new String("Welcome"); (giả sử chuỗi "Welcome" chưa từng xuất hiện trước đó), cơ chế cấp phát bộ nhớ của JVM diễn ra như thế nào?', opts: ['Chỉ tạo duy nhất 1 đối tượng trong String Constant Pool và biến s trỏ vào đó.', 'Chỉ tạo duy nhất 1 đối tượng trong Heap thông thường, không liên quan đến String Constant Pool.', 'Tạo 1 đối tượng mới trong vùng nhớ Heap thông thường (biến s trỏ vào đây), đồng thời đặt literal "Welcome" vào String Constant Pool.', 'Không cấp phát bộ nhớ cho đến khi biến s được in ra màn hình.'], ans: 2, exp: 'Từ khóa new luôn tạo đối tượng mới trên Normal Heap cho s trỏ tới, đồng thời literal "Welcome" được đưa vào Pool.' },
+      { id: 14, q: 'Cho đoạn mã:\nString s = "java";\ns.toUpperCase();\nSystem.out.println(s);\nMàn hình sẽ in ra kết quả nào và tại sao?', opts: ['In ra "JAVA" vì phương thức toUpperCase() đã đổi toàn bộ ký tự của s sang chữ hoa.', 'In ra "java" vì String là bất biến, toUpperCase() trả về một chuỗi mới nhưng không được gán lại cho biến s.', 'In ra "Java" vì chỉ viết hoa ký tự đầu tiên.', 'Gây ra Runtime Error vì không thể gọi toUpperCase() trên String Literal.'], ans: 1, exp: 's.toUpperCase() tạo chuỗi "JAVA" mới nhưng không được gán lại cho s, nên s vẫn là "java".' },
+      { id: 15, q: 'Để sửa đoạn mã ở Câu 14 sao cho màn hình in ra đúng chuỗi "JAVA", ta cần viết lại dòng thứ hai như thế nào?', opts: ['s = s.toUpperCase();', 'String.toUpperCase(s);', 's.toUpperCase(true);', 'new String(s.toUpperCase());'], ans: 0, exp: 'Cần gán kết quả trả về của toUpperCase() lại cho biến s: s = s.toUpperCase();.' },
+      { id: 16, q: 'Cho chuỗi String s = "Programming"; Kết quả của biểu thức s.substring(3, 7) là gì?', opts: ['"gramm"', '"gram"', '"ogra"', '"ogram"'], ans: 1, exp: 'substring(3, 7) lấy các ký tự tại index 3, 4, 5, 6 (g, r, a, m) → "gram".' },
+      { id: 17, q: "Cho chuỗi String s = \"Hello Java\"; Kết quả của s.indexOf('z') và s.charAt(1) lần lượt là gì?", opts: ["0 và 'H'", "-1 và 'H'", "-1 và 'e'", "Gây Runtime Error tại indexOf('z') và 'e'"], ans: 2, exp: "Không tìm thấy 'z' nên indexOf trả về -1; ký tự tại index 1 của \"Hello Java\" là 'e'." },
+      { id: 18, q: 'Tại sao trong Java KHÔNG NÊN dùng toán tử == để kiểm tra xem hai chuỗi có cùng nội dung hay không?', opts: ['Vì toán tử == sẽ gây lỗi biên dịch khi áp dụng cho kiểu String.', 'Vì toán tử == không phân biệt chữ hoa và chữ thường.', 'Vì toán tử == so sánh địa chỉ tham chiếu (xem 2 biến có trỏ cùng 1 đối tượng không) chứ không so sánh nội dung ký tự bên trong.', 'Vì toán tử == chỉ so sánh độ dài của hai chuỗi.'], ans: 2, exp: 'Toán tử == chỉ so sánh địa chỉ bộ nhớ của hai tham chiếu, không so sánh nội dung ký tự.' },
+      { id: 19, q: 'Nhận định nào sau đây là ĐÚNG về phương thức equalsIgnoreCase() của lớp String?', opts: ['Là phương thức static, trả về kiểu String.', 'Là phương thức static, trả về kiểu boolean.', 'Là phương thức thực thể (instance method), trả về kiểu boolean (true nếu nội dung giống nhau không phân biệt hoa/thường).', 'Là phương thức thực thể, trả về kiểu int (0 nếu giống nhau).'], ans: 2, exp: 'equalsIgnoreCase() là instance method trả về boolean (lưu ý Slide 18 bị lỗi in ấn ghi nhầm static String).' },
+      { id: 20, q: 'Cho chuỗi String s = "   Nguyen   Van   A   "; Nếu gọi s.trim(), chuỗi mới trả về sẽ là gì?', opts: ['"Nguyen   Van   A" (chỉ xóa khoảng trắng thừa ở đầu và cuối chuỗi).', '"Nguyen Van A" (xóa cả khoảng trắng thừa ở giữa).', '"NguyenVanA" (xóa toàn bộ khoảng trắng trong chuỗi).', '"   Nguyen   Van   A" (chỉ xóa khoảng trắng ở cuối).'], ans: 0, exp: 'trim() chỉ cắt bỏ khoảng trắng ở đầu và cuối chuỗi, không đụng tới khoảng trắng ở giữa.' },
+      { id: 21, q: 'Khi cần tách chuỗi String s = "Java   is    fun"; thành mảng các từ riêng biệt mà không bị dính các phần tử rỗng do có nhiều dấu cách liên tiếp, ta nên dùng lệnh nào?', opts: ['s.split(" ")', 's.split("\\\\s+")', 's.trim(" ")', 's.substring(" ")'], ans: 1, exp: 'Regex \\\\s+ khớp với một hoặc nhiều khoảng trắng liên tiếp nên tách từ sạch sẽ.' },
+      { id: 22, q: 'Cho chuỗi String s = "  "; (gồm 2 dấu cách). Kết quả của s.isEmpty() và s.trim().isEmpty() lần lượt là gì?', opts: ['true và true', 'false và true', 'true và false', 'false và false'], ans: 1, exp: 's có độ dài 2 nên s.isEmpty() là false. Sau khi trim() chuỗi thành "" (độ dài 0) nên isEmpty() là true.' },
+      { id: 23, q: 'Phương thức nào sau đây là phương thức static của lớp String, dùng để chuyển đổi các kiểu dữ liệu khác (như int, double, char) sang chuỗi String?', opts: ['String.toString(...)', 'String.parseString(...)', 'String.valueOf(...)', 'String.concat(...)'], ans: 2, exp: 'String.valueOf(...) là phương thức static nạp chồng để chuyển mọi kiểu dữ liệu sang String.' },
+      { id: 24, q: 'Cho chuỗi String s = "banana"; Kết quả của biểu thức s.replace(\'a\', \'o\').contains("ono") là gì?', opts: ['true', 'false', '"bonono"', 'Gây Compilation Error vì không thể gọi nối tiếp hai phương thức String.'], ans: 0, exp: 'replace(\'a\', \'o\') trả về "bonono", chuỗi này chứa "ono" nên contains("ono") trả về true.' },
+      { id: 25, q: 'Cho đoạn mã:\nString a = "Hello";\nString b = a.concat(" World");\nSystem.out.println(a + " | " + b);\nKết quả in ra màn hình là gì?', opts: ['Hello World | Hello World', 'Hello | Hello World', 'Hello | World', 'World | Hello World'], ans: 1, exp: 'a.concat(" World") tạo chuỗi mới gán cho b, còn a vẫn bất biến giữ nguyên là "Hello".' }
+    ];
+
+    const EXAM_TRAPS = [
+      { title: '1. arr.length vs str.length()', tag: 'Cú pháp', desc: 'Mảng dùng thuộc tính, chuỗi dùng phương thức.', vs: '❌ arr.length()  |  str.length\n✅ arr.length    |  str.length()' },
+      { title: "2. new int['a'] vs new int[4.5]", tag: 'Kích thước', desc: "char 'a' tự nâng lên int = 97 nên hợp lệ; số thực 4.5 lỗi biên dịch.", vs: "✅ new int['a']  // 97 phần tử\n❌ new int[4.5]  // Compile Error" },
+      { title: '3. Mảng ẩn danh (Anonymous)', tag: 'Cú pháp', desc: 'Phải có new int[] và KHÔNG ghi kích thước trong ngoặc vuông.', vs: '❌ printArray(new int[3]{1,2,3});\n✅ printArray(new int[]{1,2,3});' },
+      { title: '4. Sửa mảng bằng foreach', tag: 'Logic Error', desc: 'foreach chỉ sửa biến bản sao x, mảng gốc không hề thay đổi.', vs: '❌ for (int x : a) x *= 2;\n✅ for (int i=0; i<a.length; i++) a[i] *= 2;' },
+      { title: '5. So sánh String bằng ==', tag: 'Bộ nhớ', desc: '== so sánh địa chỉ tham chiếu, phải dùng .equals() để so nội dung.', vs: '❌ if (s1 == s3)\n✅ if (s1.equals(s3))' },
+      { title: '6. Quên gán lại String', tag: 'Immutability', desc: 'String bất biến, mọi hàm biến đổi đều trả về chuỗi mới.', vs: '❌ s.toUpperCase();\n✅ s = s.toUpperCase();' },
+      { title: '7. Cận trên của substring()', tag: 'Index', desc: 'substring(begin, end) chỉ lấy từ begin đến end - 1.', vs: '"Programming".substring(3, 7)\n// Index 3,4,5,6 => "gram" (không có m thứ 2)' },
+      { title: '8. split(" ") vs split("\\\\s+")', tag: 'Regex', desc: 'Nhiều dấu cách liên tiếp khiến split(" ") sinh ra các chuỗi rỗng "".', vs: '❌ "a   b".split(" ")   => ["a","","","b"]\n✅ "a   b".split("\\\\s+") => ["a","b"]' },
+      { title: '9. isEmpty() với dấu cách', tag: 'Logic Error', desc: 'Chuỗi chỉ gồm dấu cách "  " có length = 2 nên isEmpty() là false.', vs: '❌ "  ".isEmpty()        // false\n✅ "  ".trim().isEmpty() // true' },
+      { title: '10. Đính chính Slide 18', tag: 'Slide Errata', desc: 'Slide 18 ghi nhầm equalsIgnoreCase() là static String.', vs: '❌ static String equalsIgnoreCase()\n✅ boolean s1.equalsIgnoreCase(s2)' }
+    ];
+
+    /* ==========================================================================
+       2. STATE & LOCALSTORAGE
+       ========================================================================== */
+    const STORAGE_KEY = 'java_lec3_503005_state_v1';
+    let appState = { theme: 'dark', completedTopics: [], fcKnown: [], quizAnswers: {} };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appState = { ...appState, ...JSON.parse(raw) };
+      } catch (e) {}
+      applyTheme();
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      updateGlobalProgress();
+    }
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', appState.theme);
+      const isDark = appState.theme === 'dark';
+      document.getElementById('desktopThemeBtn').textContent = isDark ? '☀️ Chuyển sang Light Mode' : '🌙 Chuyển sang Dark Mode';
+      document.getElementById('mobileThemeBtn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(); saveState();
+    }
+
+    function updateGlobalProgress() {
+      const tCount = appState.completedTopics.length;
+      const fcCount = appState.fcKnown.length;
+      let qCorrect = 0;
+      QUIZ_DATA.forEach(q => { if (appState.quizAnswers[q.id] === q.ans) qCorrect++; });
+
+      document.getElementById('navOverviewBadge').textContent = `${tCount}/${OVERVIEW_TOPICS.length}`;
+      document.getElementById('navFcBadge').textContent = `${fcCount}/${FLASHCARDS.length}`;
+      document.getElementById('navQuizBadge').textContent = `${qCorrect}/${QUIZ_DATA.length}`;
+
+      document.getElementById('statTopics').textContent = `${tCount} / ${OVERVIEW_TOPICS.length}`;
+      document.getElementById('statFc').textContent = `${fcCount} / ${FLASHCARDS.length}`;
+      document.getElementById('statQuiz').textContent = `${qCorrect} / ${QUIZ_DATA.length}`;
+
+      const total = OVERVIEW_TOPICS.length + FLASHCARDS.length + QUIZ_DATA.length;
+      const pct = Math.round(((tCount + fcCount + qCorrect) / total) * 100);
+      document.getElementById('sidebarProgressPct').textContent = `${pct}%`;
+      document.getElementById('sidebarProgressFill').style.width = `${pct}%`;
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION
+       ========================================================================== */
+    let activeTab = 'overview';
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.module-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function switchLab(num) {
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`lab-${num}`).classList.add('active');
+      document.querySelectorAll('.lab-tab-btn').forEach((b, idx) => b.classList.toggle('active', idx + 1 === num));
+    }
+
+    /* ==========================================================================
+       4. MODULE 1: ROADMAP
+       ========================================================================== */
+    function renderOverview() {
+      document.getElementById('roadmapContainer').innerHTML = OVERVIEW_TOPICS.map(t => {
+        const done = appState.completedTopics.includes(t.id);
+        return `
+          <div class="topic-card ${done ? 'completed' : ''}" id="card-${t.id}">
+            <div class="topic-header" onclick="document.getElementById('card-${t.id}').classList.toggle('open')">
+              <div class="topic-title-wrap">
+                <div class="topic-num">${done ? '✓' : t.num}</div>
+                <div>
+                  <div class="topic-title">${t.title}</div>
+                  <div class="topic-sub">${t.sub}</div>
+                </div>
+              </div>
+              <span style="color:var(--text-muted); font-size:18px;">▾</span>
+            </div>
+            <div class="topic-body">
+              <ul>${t.points.map(p => `<li>${p}</li>`).join('')}</ul>
+              <button class="btn btn-sm ${done ? 'btn-green' : 'btn-primary'}" onclick="toggleTopicDone('${t.id}')">
+                ${done ? '✓ Đã học (Bấm để bỏ)' : 'Đánh dấu Đã học'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function toggleTopicDone(id) {
+      const idx = appState.completedTopics.indexOf(id);
+      if (idx >= 0) appState.completedTopics.splice(idx, 1);
+      else appState.completedTopics.push(id);
+      saveState(); renderOverview();
+      document.getElementById(`card-${id}`).classList.add('open');
+    }
+
+    /* ==========================================================================
+       5. MODULE 2: LABS LOGIC
+       ========================================================================== */
+    // --- Lab 1: Array Memory & Syntax ---
+    let demoArr = [1.9, 2.9, 3.4, 3.5];
+    function renderHeapArray() {
+      document.getElementById('arrLenBadge').textContent = `myList.length = ${demoArr.length}`;
+      document.getElementById('heapArrayCells').innerHTML = demoArr.map((v, i) => `
+        <div class="arr-cell" onclick="demoArr[${i}]=+(demoArr[${i}]+1).toFixed(1); renderHeapArray();">
+          <div class="arr-idx">[${i}]</div>
+          <div class="arr-val">${v}</div>
+        </div>
+      `).join('');
+    }
+    function resizeArrayDemo(n) {
+      demoArr = Array.from({ length: n }, (_, i) => +(1.5 + i * 1.1).toFixed(1));
+      renderHeapArray();
+    }
+
+    const ARR_SYNTAX = [
+      { code: 'double[] a = new double[10];', ok: true, msg: '✅ HỢP LỆ: Cấp phát mảng 10 phần tử double trên Heap (mặc định 0.0).' },
+      { code: "int[] a = new int['a'];", ok: true, msg: "✅ HỢP LỆ: Kiểu char ('a' = 97) tự động nâng lên int → cấp phát mảng 97 phần tử!" },
+      { code: 'int[] a = new int[4.5];', ok: false, msg: '❌ COMPILATION ERROR: Kích thước mảng bắt buộc phải là số nguyên (int), không được dùng số thực 4.5.' },
+      { code: 'printArray(new int[]{3,1,2});', ok: true, msg: '✅ HỢP LỆ: Cú pháp Mảng ẩn danh (Anonymous Array) chuẩn xác.' },
+      { code: 'printArray({3,1,2});', ok: false, msg: '❌ COMPILATION ERROR: Array Literal {3,1,2} chỉ dùng khi khai báo biến, không truyền trực tiếp vào hàm nếu thiếu new int[].' },
+      { code: 'printArray(new int[3]{3,1,2});', ok: false, msg: '❌ COMPILATION ERROR: Không được vừa ghi kích thước [3] vừa liệt kê phần tử {3,1,2}.' }
+    ];
+    function initLab1() {
+      renderHeapArray();
+      document.getElementById('arrSyntaxPresets').innerHTML = ARR_SYNTAX.map((s, idx) =>
+        `<button class="btn btn-sm" style="font-family:var(--font-mono);" onclick="showArrSyntax(${idx})">${s.code}</button>`
+      ).join('');
+      showArrSyntax(0);
+    }
+    function showArrSyntax(idx) {
+      const s = ARR_SYNTAX[idx];
+      document.getElementById('arrSyntaxResult').textContent = `// Kiểm tra: ${s.code}\n${s.msg}`;
+    }
+
+    // --- Lab 2: for vs foreach & reverse ---
+    let loopNums = [1, 2, 3];
+    function renderLoopArr() {
+      document.getElementById('loopArrView').innerHTML = loopNums.map((v, i) => `
+        <div class="arr-cell"><div class="arr-idx">nums[${i}]</div><div class="arr-val">${v}</div></div>
+      `).join('');
+    }
+    function resetLoopLab() {
+      loopNums = [1, 2, 3]; renderLoopArr();
+      document.getElementById('loopTraceBox').textContent = '// Chọn chạy foreach hoặc for để xem kết quả trên mảng nums.';
+    }
+    function runForeachSim() {
+      loopNums = [1, 2, 3]; renderLoopArr();
+      document.getElementById('loopTraceBox').textContent =
+`for (int x : nums) { x = x * 2; }
+// Vòng 1: bản sao x = 1 → x = 2 (nums[0] vẫn là 1)
+// Vòng 2: bản sao x = 2 → x = 4 (nums[1] vẫn là 2)
+// Vòng 3: bản sao x = 3 → x = 6 (nums[2] vẫn là 3)
+=> Mảng gốc nums KHÔNG ĐỔI: {1, 2, 3}`;
+    }
+    function runForSim() {
+      loopNums = [2, 4, 6]; renderLoopArr();
+      document.getElementById('loopTraceBox').textContent =
+`for (int i = 0; i < nums.length; i++) { nums[i] *= 2; }
+// Truy cập trực tiếp qua chỉ số index i!
+=> Mảng gốc nums ĐÃ THAY ĐỔI: {2, 4, 6}`;
+    }
+
+    const revSrc = [10, 20, 30, 40];
+    let revDst = [0, 0, 0, 0];
+    let revStep = -1;
+    function renderRev() {
+      document.getElementById('revSrcView').innerHTML = revSrc.map((v, i) => `
+        <div class="arr-cell ${i === revStep ? 'active' : ''}"><div class="arr-idx">i=${i}</div><div class="arr-val">${v}</div></div>
+      `).join('');
+      const jCur = revSrc.length - 1 - revStep;
+      document.getElementById('revDstView').innerHTML = revDst.map((v, j) => `
+        <div class="arr-cell ${j === jCur && revStep >= 0 ? 'done' : ''}"><div class="arr-idx">j=${j}</div><div class="arr-val">${v}</div></div>
+      `).join('');
+    }
+    function stepReverse() {
+      if (revStep >= revSrc.length - 1) { resetReverse(); return; }
+      revStep++;
+      const j = revSrc.length - 1 - revStep;
+      revDst[j] = revSrc[revStep];
+      renderRev();
+      document.getElementById('revStatus').textContent = `Bước ${revStep + 1}: result[${j}] = list[${revStep}] (${revSrc[revStep]})`;
+    }
+    function resetReverse() {
+      revDst = [0, 0, 0, 0]; revStep = -1; renderRev();
+      document.getElementById('revStatus').textContent = 'Bấm "Bước tiếp theo" để sao chép đảo ngược.';
+    }
+
+    // --- Lab 3: String Constant Pool vs Heap ---
+    let jvmStack = [], jvmPool = [], jvmHeap = [], addrSeq = 100;
+    function resetPoolLab() {
+      jvmStack = []; jvmPool = []; jvmHeap = []; addrSeq = 100;
+      addPoolVar(false, 'TDTU', 's1');
+      addPoolVar(false, 'TDTU', 's2');
+      addPoolVar(true, 'TDTU', 's3');
+    }
+    function addPoolVar(useNew, customVal, customName) {
+      const val = customVal !== undefined ? customVal : (document.getElementById('poolValInput').value || 'Java');
+      const name = customName || `s${jvmStack.length + 1}`;
+      // Ensure literal exists in pool
+      let poolObj = jvmPool.find(p => p.val === val);
+      if (!poolObj) {
+        poolObj = { addr: `0xP${addrSeq++}`, val };
+        jvmPool.push(poolObj);
+      }
+      if (!useNew) {
+        jvmStack.push({ name, target: poolObj.addr, val, loc: 'Pool' });
+      } else {
+        const heapObj = { addr: `0xH${addrSeq++}`, val };
+        jvmHeap.push(heapObj);
+        jvmStack.push({ name, target: heapObj.addr, val, loc: 'Heap' });
+      }
+      renderPoolLab();
+    }
+    function renderPoolLab() {
+      document.getElementById('jvmStackCol').innerHTML = jvmStack.map(v =>
+        `<div class="jvm-node"><strong>${v.name}</strong><span class="tag ${v.loc === 'Pool' ? 'tag-green' : 'tag-orange'}">→ ${v.target}</span></div>`
+      ).join('');
+      document.getElementById('jvmPoolCol').innerHTML = jvmPool.map(p =>
+        `<div class="jvm-node pool"><strong>"${p.val}"</strong><span style="font-size:11px;">${p.addr}</span></div>`
+      ).join('');
+      document.getElementById('jvmHeapCol').innerHTML = jvmHeap.length
+        ? jvmHeap.map(h => `<div class="jvm-node heap"><strong>"${h.val}"</strong><span style="font-size:11px;">${h.addr}</span></div>`).join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">Chưa có đối tượng nào trên Normal Heap.</div>';
+
+      const s1 = jvmStack[0], s2 = jvmStack[1], s3 = jvmStack[2];
+      if (s1 && s2 && s3) {
+        const items = [
+          { expr: 's1 == s2', res: s1.target === s2.target, note: 'Cùng trỏ Pool' },
+          { expr: 's1 == s3', res: s1.target === s3.target, note: 'Khác địa chỉ (Pool vs Heap)' },
+          { expr: 's1.equals(s3)', res: s1.val === s3.val, note: 'So sánh nội dung ký tự' },
+          { expr: 's1.equalsIgnoreCase("tdtu")', res: s1.val.toLowerCase() === 'tdtu', note: 'Không phân biệt hoa/thường' }
+        ];
+        document.getElementById('poolCompareGrid').innerHTML = items.map(it => `
+          <div style="padding:8px 10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); font-size:12.5px;">
+            <div style="display:flex; justify-content:space-between; font-family:var(--font-mono);">
+              <span>${it.expr}</span>
+              <strong style="color:${it.res ? 'var(--green)' : 'var(--red)'};">${it.res}</strong>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${it.note}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // --- Lab 4: Immutability & StringBuilder ---
+    function runImmutDemo(assignBack) {
+      const box = document.getElementById('immutVisual');
+      if (!assignBack) {
+        box.innerHTML = `
+          <div class="jvm-node"><strong>Stack: s</strong><span class="tag tag-cyan">→ "java"</span></div>
+          <div class="jvm-node pool"><strong>Pool: "java"</strong><span>s vẫn trỏ vào đây</span></div>
+          <div class="jvm-node orphan"><strong>Heap: "JAVA"</strong><span class="tag tag-red">Mồ côi (chờ GC)</span></div>
+          <div style="font-size:13px; color:var(--accent); font-weight:700; margin-top:8px;">System.out.println(s) ⇒ In ra "java"!</div>
+        `;
+      } else {
+        box.innerHTML = `
+          <div class="jvm-node"><strong>Stack: s</strong><span class="tag tag-green">→ "JAVA" (Đã gán lại)</span></div>
+          <div class="jvm-node orphan"><strong>Pool: "java"</strong><span>Không còn trỏ bởi s</span></div>
+          <div class="jvm-node pool"><strong>Heap: "JAVA"</strong><span class="tag tag-green">Đối tượng mới</span></div>
+          <div style="font-size:13px; color:var(--green); font-weight:700; margin-top:8px;">System.out.println(s) ⇒ In ra "JAVA"!</div>
+        `;
+      }
+    }
+    function runBuilderSim() {
+      document.getElementById('builderVisual').innerHTML = `
+        <div style="margin-bottom:10px;">
+          <span class="tag tag-red">String += (Tạo 5 đối tượng rác trên Heap)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; font-family:var(--font-mono); font-size:12px;">
+            <span class="jvm-node orphan">"0"</span><span class="jvm-node orphan">"01"</span><span class="jvm-node orphan">"012"</span><span class="jvm-node orphan">"0123"</span><span class="jvm-node heap">"01234"</span>
+          </div>
+        </div>
+        <div>
+          <span class="tag tag-green">StringBuilder.append() (Chỉ 1 vùng đệm duy nhất!)</span>
+          <div class="jvm-node pool" style="margin-top:6px;"><strong>Buffer @ 0xB01: ["01234"]</strong><span>Tối ưu bộ nhớ O(N)</span></div>
+        </div>
+      `;
+    }
+
+    // --- Lab 5: String Methods Playground ---
+    function setPgPreset(str) {
+      document.getElementById('pgStr').value = str;
+      updatePlayground();
+    }
+    function updatePlayground() {
+      const s = document.getElementById('pgStr').value;
+      const b = Math.max(0, Math.min(s.length, parseInt(document.getElementById('pgBegin').value, 10) || 0));
+      const e = Math.max(b, Math.min(s.length, parseInt(document.getElementById('pgEnd').value, 10) || 0));
+      const find = document.getElementById('pgFind').value;
+      const rOld = document.getElementById('pgRepOld').value;
+      const rNew = document.getElementById('pgRepNew').value;
+
+      document.getElementById('indexRuler').innerHTML = s.length
+        ? Array.from(s).map((ch, idx) => `
+            <div class="char-box ${idx >= b && idx < e ? 'hl' : ''}">
+              <div class="c-idx">${idx}</div>
+              <div class="c-ch">${ch === ' ' ? '␣' : ch}</div>
+            </div>
+          `).join('')
+        : '<span style="font-size:13px; color:var(--text-muted);">Chuỗi rỗng "" (length = 0)</span>';
+
+      const splitSpace = JSON.stringify(s.split(' '));
+      const splitRegex = JSON.stringify(s.trim() ? s.trim().split(/\s+/) : []);
+      const replaced = rOld ? s.split(rOld).join(rNew) : s;
+
+      document.getElementById('pgOutput').textContent =
+`s.length()             = ${s.length}
+s.substring(${b}, ${e})     = "${s.substring(b, e)}"   // lấy từ index ${b} đến ${Math.max(b, e - 1)}
+s.charAt(${Math.min(1, Math.max(0, s.length - 1))})            = ${s.length ? `'${s.charAt(Math.min(1, s.length - 1))}'` : 'IndexOutOfBounds'}
+s.indexOf("${find}")         = ${find ? s.indexOf(find) : -1}
+s.trim()               = "${s.trim()}"
+s.isEmpty()            = ${s.length === 0}
+s.trim().isEmpty()     = ${s.trim().length === 0}
+s.replace("${rOld}","${rNew}")   = "${replaced}"
+s.split(" ")           = ${splitSpace}
+s.trim().split("\\\\s+") = ${splitRegex}`;
+    }
+
+    // --- Lab 6: Vietnamese Full Name (Slide 22) ---
+    function updateVnName() {
+      const raw = document.getElementById('vnNameInput').value;
+      const clean = raw.trim().replace(/\s+/g, ' ');
+      const words = clean ? clean.split(' ') : [];
+      const capWords = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      const formalized = capWords.join(' ');
+      const lastName = capWords[0] || '—';
+      const firstName = capWords.length > 0 ? capWords[capWords.length - 1] : '—';
+      const middleName = capWords.length > 2 ? capWords.slice(1, -1).join(' ') : '—';
+
+      const cards = [
+        { k: '1. Số từ (Word Count)', v: words.length },
+        { k: '2. Họ (Last Name)', v: lastName },
+        { k: '3. Tên đệm (Middle Name)', v: middleName },
+        { k: '4. Tên (First Name)', v: firstName },
+        { k: '5. Chuẩn hóa hoàn chỉnh (Formalize)', v: `"${formalized}"` }
+      ];
+      document.getElementById('vnNameResults').innerHTML = cards.map(c => `
+        <div style="padding:12px 14px; border-radius:10px; background:var(--bg-elevated); border:1px solid var(--border);">
+          <div style="font-size:12px; color:var(--text-secondary);">${c.k}</div>
+          <div style="font-size:15px; font-weight:800; color:var(--cyan); font-family:var(--font-mono); margin-top:4px;">${c.v}</div>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       6. MODULE 3: 3D FLASHCARDS
+       ========================================================================== */
+    let fcDeck = [...FLASHCARDS];
+    let fcIdx = 0;
+
+    function filterFlashcards() {
+      const val = document.getElementById('fcFilter').value;
+      if (val === 'all') fcDeck = [...FLASHCARDS];
+      else if (val === 'review') fcDeck = FLASHCARDS.filter(c => !appState.fcKnown.includes(c.id));
+      else fcDeck = FLASHCARDS.filter(c => c.cat === val);
+      fcIdx = 0; renderFlashcard();
+    }
+    function shuffleFlashcards() {
+      for (let i = fcDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fcDeck[i], fcDeck[j]] = [fcDeck[j], fcDeck[i]];
+      }
+      fcIdx = 0; renderFlashcard();
+    }
+    function renderFlashcard() {
+      document.getElementById('fcStage').classList.remove('flipped');
+      if (!fcDeck.length) {
+        document.getElementById('fcCounter').textContent = '0 / 0';
+        document.getElementById('fcQuestion').textContent = '🎉 Tuyệt vời! Bạn đã thuộc hết thẻ trong mục này.';
+        document.getElementById('fcAnswer').textContent = 'Chọn bộ lọc "Tất cả chủ đề" để ôn tập lại.';
+        return;
+      }
+      const c = fcDeck[fcIdx];
+      const known = appState.fcKnown.includes(c.id);
+      document.getElementById('fcCounter').textContent = `Thẻ ${fcIdx + 1} / ${fcDeck.length}`;
+      document.getElementById('fcCategory').textContent = c.cat;
+      const st = document.getElementById('fcStatusTag');
+      st.textContent = known ? '✓ Đã thuộc' : 'Chưa thuộc';
+      st.className = `tag ${known ? 'tag-green' : 'tag-purple'}`;
+      document.getElementById('fcQuestion').textContent = c.q;
+      document.getElementById('fcAnswer').innerHTML = c.a.replace(/\n/g, '<br>');
+    }
+    function flipCard() { document.getElementById('fcStage').classList.toggle('flipped'); }
+    function nextCard() { if (fcDeck.length) { fcIdx = (fcIdx + 1) % fcDeck.length; renderFlashcard(); } }
+    function prevCard() { if (fcDeck.length) { fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length; renderFlashcard(); } }
+    function markCard(isKnown) {
+      if (!fcDeck.length) return;
+      const id = fcDeck[fcIdx].id;
+      const idx = appState.fcKnown.indexOf(id);
+      if (isKnown && idx === -1) appState.fcKnown.push(id);
+      if (!isKnown && idx !== -1) appState.fcKnown.splice(idx, 1);
+      saveState(); nextCard();
+    }
+
+    /* ==========================================================================
+       7. MODULE 4: 25-QUESTION QUIZ
+       ========================================================================== */
+    let quizOrder = [...QUIZ_DATA];
+    let quizIdx = 0;
+
+    function renderQuiz() {
+      const q = quizOrder[quizIdx];
+      const chosen = appState.quizAnswers[q.id];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('quizNumBadge').textContent = `Câu ${quizIdx + 1} / ${quizOrder.length} (Gốc: #${q.id})`;
+      document.getElementById('quizQuestionText').textContent = q.q;
+
+      let correctCount = 0, answeredCount = 0;
+      QUIZ_DATA.forEach(item => {
+        if (appState.quizAnswers[item.id] !== undefined) {
+          answeredCount++;
+          if (appState.quizAnswers[item.id] === item.ans) correctCount++;
+        }
+      });
+      document.getElementById('quizScoreLive').textContent = `Đúng: ${correctCount} / ${answeredCount}`;
+
+      document.getElementById('quizOptions').innerHTML = q.opts.map((opt, idx) => {
+        let cls = '';
+        if (chosen !== undefined) {
+          if (idx === q.ans) cls = 'correct';
+          else if (idx === chosen) cls = 'wrong';
+        }
+        return `
+          <button class="quiz-opt ${cls}" onclick="answerQuiz(${idx})" ${chosen !== undefined ? 'disabled' : ''}>
+            <span class="opt-letter">${letters[idx]}</span>
+            <span>${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      const expBox = document.getElementById('quizExplain');
+      if (chosen !== undefined) {
+        expBox.innerHTML = `<strong>${chosen === q.ans ? '✓ Chính xác!' : '✗ Chưa chính xác.'}</strong> ${q.exp}`;
+        expBox.classList.add('show');
+      } else {
+        expBox.classList.remove('show');
+      }
+
+      document.getElementById('quizGrid').innerHTML = quizOrder.map((item, idx) => {
+        const ans = appState.quizAnswers[item.id];
+        let st = '';
+        if (ans !== undefined) st = ans === item.ans ? 'is-correct' : 'is-wrong';
+        return `<button class="q-dot ${idx === quizIdx ? 'current' : ''} ${st}" onclick="jumpQuiz(${idx})">${idx + 1}</button>`;
+      }).join('');
+
+      document.getElementById('quizSummaryBox').innerHTML =
+        `Tiến độ: <strong>${answeredCount}/25</strong> câu • Điểm dự kiến: <strong style="color:var(--cyan);">${((correctCount / 25) * 10).toFixed(1)} / 10</strong>`;
+    }
+
+    function answerQuiz(optIdx) {
+      const q = quizOrder[quizIdx];
+      if (appState.quizAnswers[q.id] !== undefined) return;
+      appState.quizAnswers[q.id] = optIdx;
+      saveState(); renderQuiz();
+    }
+    function nextQuiz() { quizIdx = (quizIdx + 1) % quizOrder.length; renderQuiz(); }
+    function prevQuiz() { quizIdx = (quizIdx - 1 + quizOrder.length) % quizOrder.length; renderQuiz(); }
+    function jumpQuiz(idx) { quizIdx = idx; renderQuiz(); }
+
+    function shuffleQuizQuestions() {
+      quizOrder = [...QUIZ_DATA];
+      for (let i = quizOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [quizOrder[i], quizOrder[j]] = [quizOrder[j], quizOrder[i]];
+      }
+      quizIdx = 0; renderQuiz();
+    }
+    function retryWrongQuestions() {
+      const wrongs = QUIZ_DATA.filter(q => appState.quizAnswers[q.id] !== undefined && appState.quizAnswers[q.id] !== q.ans);
+      if (!wrongs.length) return;
+      wrongs.forEach(q => delete appState.quizAnswers[q.id]);
+      quizOrder = wrongs; quizIdx = 0; saveState(); renderQuiz();
+    }
+    function resetQuiz() {
+      appState.quizAnswers = {}; quizOrder = [...QUIZ_DATA]; quizIdx = 0; saveState(); renderQuiz();
+    }
+
+    /* ==========================================================================
+       8. MODULE 5: EXAM TRAPS & Q&A
+       ========================================================================== */
+    function renderTraps() {
+      document.getElementById('trapsContainer').innerHTML = EXAM_TRAPS.map(t => `
+        <div class="trap-card">
+          <h4><span>${t.title}</span><span class="tag tag-orange">${t.tag}</span></h4>
+          <p>${t.desc}</p>
+          <pre class="vs-mini">${t.vs}</pre>
+        </div>
+      `).join('');
+    }
+    function toggleQA(id) { document.getElementById(id).classList.toggle('show'); }
+
+    /* ==========================================================================
+       9. KEYBOARD SHORTCUTS & INIT
+       ========================================================================== */
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (activeTab === 'flashcards') {
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.code === 'ArrowRight') nextCard();
+        else if (e.code === 'ArrowLeft') prevCard();
+      } else if (activeTab === 'quiz') {
+        if (e.key === '1') answerQuiz(0);
+        else if (e.key === '2') answerQuiz(1);
+        else if (e.key === '3') answerQuiz(2);
+        else if (e.key === '4') answerQuiz(3);
+        else if (e.key === 'Enter') nextQuiz();
+      }
+    });
+
+    window.onload = function () {
+      loadState();
+      renderOverview();
+      updateGlobalProgress();
+
+      initLab1();
+      resetLoopLab();
+      resetReverse();
+      resetPoolLab();
+      runImmutDemo(false);
+      runBuilderSim();
+      updatePlayground();
+      updateVnName();
+
+      renderFlashcard();
+      renderQuiz();
+      renderTraps();
+    };
+  </script>
+</body>
+</html>
